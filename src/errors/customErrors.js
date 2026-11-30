@@ -157,6 +157,66 @@ export class DeliveryNotFoundError extends AppError {
   }
 }
 
+// La búsqueda por código de seguimiento no encontró ninguna entrega.
+export class TrackingNotFoundError extends AppError {
+  constructor(trackingCode) {
+    super(ERRORS.DELIVERY_NOT_FOUND, {
+      message: `No hay ninguna entrega con el código de seguimiento "${trackingCode}".`,
+      details: { trackingCode },
+    });
+  }
+}
+
+export class DeliveryAlreadyExistsError extends AppError {
+  constructor(orderId) {
+    super(ERRORS.DELIVERY_ALREADY_EXISTS, {
+      message: `El pedido "${orderId}" ya tiene una entrega.`,
+      details: { order: orderId },
+    });
+  }
+}
+
+export class DeliveryOrderNotPendingError extends AppError {
+  constructor({ orderId, status }) {
+    super(ERRORS.DELIVERY_ORDER_NOT_PENDING, {
+      message: `No se puede crear la entrega de un pedido ${status}: tiene que estar PENDING.`,
+      details: { order: orderId, status },
+    });
+  }
+}
+
+// El cambio de estado no respeta DELIVERY_STATUS_TRANSITIONS (ej. ASSIGNED → DELIVERED).
+export class DeliveryStatusTransitionError extends AppError {
+  constructor({ from, to, allowed }) {
+    super(ERRORS.DELIVERY_STATUS_TRANSITION_NOT_ALLOWED, {
+      message:
+        allowed.length > 0
+          ? `Una entrega ${from} no puede pasar a ${to}. Estados posibles: ${list(allowed)}.`
+          : `Una entrega ${from} ya no puede cambiar de estado.`,
+      details: { from, to, allowed },
+    });
+  }
+}
+
+// La entrega terminó, o se quiere cambiar el repartidor de una que ya salió a la calle.
+export class DeliveryUpdateNotAllowedError extends AppError {
+  constructor({ id, status, fields }) {
+    super(ERRORS.DELIVERY_UPDATE_NOT_ALLOWED, {
+      message: `Una entrega ${status} no permite modificar: ${list(fields)}.`,
+      details: { id, status, fields },
+    });
+  }
+}
+
+export class DeliveryDeleteNotAllowedError extends AppError {
+  constructor({ id, status, allowed }) {
+    super(ERRORS.DELIVERY_DELETE_NOT_ALLOWED, {
+      message: `Una entrega ${status} no se puede eliminar. Estados que lo permiten: ${list(allowed)}.`,
+      details: { id, status, allowed },
+    });
+  }
+}
+
 // ---------- Carga de archivos ----------
 
 // La request no trae un archivo en el campo esperado (o no es multipart/form-data).

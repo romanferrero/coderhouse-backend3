@@ -1,5 +1,5 @@
 import { fakerES as faker } from '@faker-js/faker';
-import { ORDER_STATUS, ORDER_PRIORITY } from '../constants/index.js';
+import { CODES, ORDER_STATUS, ORDER_PRIORITY } from '../constants/index.js';
 
 const MAX_ITEMS = 4;
 const MAX_QUANTITY = 5;
@@ -22,7 +22,7 @@ export const generateOrder = ({ customerId }) => {
 
   return {
     _id: faker.database.mongodbObjectId(),
-    code: `ORD-${faker.string.alphanumeric({ length: 8, casing: 'upper' })}`,
+    code: `${CODES.ORDER.PREFIX}-${faker.string.alphanumeric({ length: CODES.ORDER.LENGTH, casing: 'upper' })}`,
     customer: customerId,
     items,
     total,

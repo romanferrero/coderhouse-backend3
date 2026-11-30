@@ -61,6 +61,31 @@ export const ERROR_DICTIONARY = Object.freeze({
     'El pedido necesita un repartidor asignado para pasar a ese estado.'
   ),
   DELIVERY_NOT_FOUND: define('DELIVERY_NOT_FOUND', HTTP_STATUS.NOT_FOUND, 'Entrega no encontrada.'),
+  DELIVERY_ALREADY_EXISTS: define(
+    'DELIVERY_ALREADY_EXISTS',
+    HTTP_STATUS.CONFLICT,
+    'El pedido ya tiene una entrega.'
+  ),
+  DELIVERY_ORDER_NOT_PENDING: define(
+    'DELIVERY_ORDER_NOT_PENDING',
+    HTTP_STATUS.CONFLICT,
+    'Solo se puede crear la entrega de un pedido pendiente.'
+  ),
+  DELIVERY_STATUS_TRANSITION_NOT_ALLOWED: define(
+    'DELIVERY_STATUS_TRANSITION_NOT_ALLOWED',
+    HTTP_STATUS.CONFLICT,
+    'La entrega no puede pasar a ese estado.'
+  ),
+  DELIVERY_UPDATE_NOT_ALLOWED: define(
+    'DELIVERY_UPDATE_NOT_ALLOWED',
+    HTTP_STATUS.CONFLICT,
+    'La entrega no se puede modificar en su estado actual.'
+  ),
+  DELIVERY_DELETE_NOT_ALLOWED: define(
+    'DELIVERY_DELETE_NOT_ALLOWED',
+    HTTP_STATUS.CONFLICT,
+    'La entrega no se puede eliminar en su estado actual.'
+  ),
 
   // ---------- Carga de archivos ----------
   FILE_REQUIRED: define('FILE_REQUIRED', HTTP_STATUS.BAD_REQUEST, 'No se envió ningún archivo.'),

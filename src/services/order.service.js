@@ -1,9 +1,9 @@
-import { randomInt } from 'node:crypto';
 import orderRepository from '../repositories/order.repository.js';
 import userRepository from '../repositories/user.repository.js';
 import deliveryRepository from '../repositories/delivery.repository.js';
 import logger from '../logger/index.js';
 import {
+  CODES,
   ORDER_STATUS,
   ORDER_PRIORITY,
   ORDER_STATUS_TRANSITIONS,
@@ -22,6 +22,7 @@ import {
   OrderCourierRequiredError,
   UserNotFoundError,
 } from '../errors/index.js';
+import { generateCode } from '../utils/code.js';
 import { pick } from '../utils/pick.js';
 import { findBlankFields, findNonStringFields } from '../utils/validation.js';
 import { normalizePagination, buildPaginatedResult } from '../utils/pagination.js';
@@ -32,12 +33,6 @@ const VALID_PRIORITIES = Object.values(ORDER_PRIORITY);
 const CREATE_FIELDS = ['customer', 'items', 'shippingAddress', 'priority'];
 const REQUIRED_FIELDS = ['customer', 'items', 'shippingAddress'];
 const ADDRESS_FIELDS = ['street', 'city', 'zipCode'];
-
-// Código legible del pedido con el mismo formato que los mocks: ORD-7KQ2M9XA.
-const CODE_CHARS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
-const CODE_LENGTH = 8;
-const generateOrderCode = () =>
-  `ORD-${Array.from({ length: CODE_LENGTH }, () => CODE_CHARS[randomInt(CODE_CHARS.length)]).join('')}`;
 
 const isPlainObject = (value) => typeof value === 'object' && value !== null && !Array.isArray(value);
 
@@ -154,7 +149,7 @@ class OrderService {
     const customer = await this.findCustomer(data.customer);
 
     const order = await this.repository.create({
-      code: generateOrderCode(),
+      code: generateCode(CODES.ORDER.PREFIX, CODES.ORDER.LENGTH),
       customer: customer._id,
       items,
       total: roundAmount(items.reduce((acc, item) => acc + item.quantity * item.unitPrice, 0)),

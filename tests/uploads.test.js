@@ -542,6 +542,16 @@ describe('Carga de archivos — documentos y comprobantes', () => {
       expect(await listUploads('users')).to.deep.equal([]);
     });
 
+    it('DELETE /api/deliveries/:did borra también los archivos de sus comprobantes', async () => {
+      const order = await createOrder({ customer: await createCustomer(), status: 'CANCELLED' });
+      const delivery = await createDelivery({ order });
+      expectSuccess(await uploadDeliveryProof(delivery._id, jpgFile()), 201);
+      expect(await listUploads('deliveries')).to.have.lengthOf(1);
+
+      expect((await api.delete(`/api/deliveries/${delivery._id}`)).status).to.equal(204);
+      expect(await listUploads('deliveries')).to.deep.equal([]);
+    });
+
     it('DELETE /api/mocks/seed borra los archivos de los usuarios y entregas de prueba', async () => {
       const customer = await createCustomer();
       const courier = await createCourier();

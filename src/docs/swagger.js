@@ -23,7 +23,7 @@ sus parámetros, el body que espera, la respuesta exitosa y los errores que pued
 
 **Formato de las respuestas**
 
-- Éxito: \`{ "status": "success", "payload": ... }\` (los \`DELETE\` de usuarios y productos responden \`204\` sin body,
+- Éxito: \`{ "status": "success", "payload": ... }\` (los \`DELETE\` de usuarios, productos y entregas responden \`204\` sin body,
   y las descargas de archivos devuelven el archivo).
 - Error: \`{ "status": "error", "code", "message", "details" }\`. El \`code\` sale del diccionario de errores
   y es lo que el cliente debería leer para decidir qué hacer.
@@ -51,7 +51,7 @@ const definition = {
     { name: 'Orders', description: 'Pedidos de los clientes: consulta, alta y cambio de estado' },
     {
       name: 'Deliveries',
-      description: 'Entregas de los pedidos, asignadas a un repartidor (solo lectura; los comprobantes se cargan en Uploads)',
+      description: 'Envíos (entregas) de los pedidos: alta, seguimiento, repartidor, estado y baja. Los comprobantes se cargan en Uploads',
     },
     {
       name: 'Uploads',

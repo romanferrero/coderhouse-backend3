@@ -54,6 +54,44 @@ export const DELIVERY_STATUS_BY_ORDER_STATUS = Object.freeze({
   [ORDER_STATUS.CANCELLED]: DELIVERY_STATUS.CANCELLED,
 });
 
+// Camino inverso: estado del pedido que corresponde a cada estado de la entrega.
+export const ORDER_STATUS_BY_DELIVERY_STATUS = Object.freeze(
+  Object.fromEntries(Object.entries(DELIVERY_STATUS_BY_ORDER_STATUS).map(([order, delivery]) => [delivery, order]))
+);
+
+// Transiciones de la entrega. Se derivan de las del pedido: hay una sola tabla y no se desincronizan.
+export const DELIVERY_STATUS_TRANSITIONS = Object.freeze(
+  Object.fromEntries(
+    Object.entries(ORDER_STATUS_TRANSITIONS).map(([from, allowed]) => [
+      DELIVERY_STATUS_BY_ORDER_STATUS[from],
+      Object.freeze(allowed.map((to) => DELIVERY_STATUS_BY_ORDER_STATUS[to])),
+    ])
+  )
+);
+
+// Estados en los que se puede elegir o cambiar el repartidor (todavía no salió a la calle).
+export const DELIVERY_STATUSES_ASSIGNABLE = Object.freeze([DELIVERY_STATUS.WAITING_COURIER, DELIVERY_STATUS.ASSIGNED]);
+
+// Estados finales: la entrega ya no se modifica.
+export const DELIVERY_STATUSES_FINAL = Object.freeze([DELIVERY_STATUS.DELIVERED, DELIVERY_STATUS.CANCELLED]);
+
+// Solo se borran entregas que no llegaron a tener repartidor o que se cancelaron: el resto es historial.
+export const DELIVERY_STATUSES_DELETABLE = Object.freeze([DELIVERY_STATUS.WAITING_COURIER, DELIVERY_STATUS.CANCELLED]);
+
+// Plazo máximo de entrega (en días) según la prioridad del pedido.
+export const MAX_DELIVERY_DAYS_BY_PRIORITY = Object.freeze({
+  [ORDER_PRIORITY.URGENT]: 1,
+  [ORDER_PRIORITY.HIGH]: 2,
+  [ORDER_PRIORITY.NORMAL]: 5,
+  [ORDER_PRIORITY.LOW]: 10,
+});
+
+// Formato de los códigos legibles: ORD-7KQ2M9XA y TRK-8F3KD02LQZ.
+export const CODES = Object.freeze({
+  ORDER: Object.freeze({ PREFIX: 'ORD', LENGTH: 8 }),
+  TRACKING: Object.freeze({ PREFIX: 'TRK', LENGTH: 10 }),
+});
+
 // Una entrega en estos estados siempre tiene un repartidor asignado.
 export const DELIVERY_STATUSES_WITH_COURIER = Object.freeze([
   DELIVERY_STATUS.ASSIGNED,

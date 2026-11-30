@@ -1,18 +1,11 @@
 import { fakerES as faker } from '@faker-js/faker';
 import {
-  ORDER_PRIORITY,
+  CODES,
   DELIVERY_STATUS,
   DELIVERY_STATUS_BY_ORDER_STATUS,
   DELIVERY_STATUSES_WITH_COURIER,
+  MAX_DELIVERY_DAYS_BY_PRIORITY,
 } from '../constants/index.js';
-
-// Plazo máximo de entrega (en días) según la prioridad del pedido.
-const MAX_DAYS_BY_PRIORITY = Object.freeze({
-  [ORDER_PRIORITY.URGENT]: 1,
-  [ORDER_PRIORITY.HIGH]: 2,
-  [ORDER_PRIORITY.NORMAL]: 5,
-  [ORDER_PRIORITY.LOW]: 10,
-});
 
 // Genera la entrega de un pedido con la misma forma que DeliveryModel:
 // - el estado se deriva del estado del pedido (no se elige al azar),
@@ -31,9 +24,9 @@ export const generateDelivery = ({ order, courierIds }) => {
     _id: faker.database.mongodbObjectId(),
     order: order._id,
     courier: needsCourier ? faker.helpers.arrayElement(courierIds) : null,
-    trackingCode: `TRK-${faker.string.alphanumeric({ length: 10, casing: 'upper' })}`,
+    trackingCode: `${CODES.TRACKING.PREFIX}-${faker.string.alphanumeric({ length: CODES.TRACKING.LENGTH, casing: 'upper' })}`,
     status,
-    estimatedAt: faker.date.soon({ days: MAX_DAYS_BY_PRIORITY[order.priority], refDate: order.createdAt }),
+    estimatedAt: faker.date.soon({ days: MAX_DELIVERY_DAYS_BY_PRIORITY[order.priority], refDate: order.createdAt }),
     deliveredAt:
       status === DELIVERY_STATUS.DELIVERED ? faker.date.between({ from: order.createdAt, to: new Date() }) : null,
     createdAt: order.createdAt,

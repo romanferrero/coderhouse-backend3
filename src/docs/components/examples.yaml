@@ -345,6 +345,123 @@ components:
           status: ASSIGNED
 
     # ---------- Entregas ----------
+    DeliveryMissingFields:
+      summary: MISSING_REQUIRED_FIELDS — falta el pedido
+      value:
+        status: error
+        code: MISSING_REQUIRED_FIELDS
+        message: 'Faltan campos obligatorios: order.'
+        details:
+          fields: [order]
+
+    DeliveryBlankFields:
+      summary: BLANK_REQUIRED_FIELDS — el repartidor llegó vacío
+      value:
+        status: error
+        code: BLANK_REQUIRED_FIELDS
+        message: 'Estos campos no pueden quedar vacíos: courier.'
+        details:
+          fields: [courier]
+
+    DeliveryInvalidFieldType:
+      summary: INVALID_FIELD_TYPE — el repartidor no es un texto
+      value:
+        status: error
+        code: INVALID_FIELD_TYPE
+        message: 'Estos campos deben ser texto: courier.'
+        details:
+          fields: [courier]
+          expected: string
+
+    DeliveryNoFields:
+      summary: NO_FIELDS_TO_UPDATE — no se envió courier ni estimatedAt
+      value:
+        status: error
+        code: NO_FIELDS_TO_UPDATE
+        message: 'No se enviaron campos para actualizar. Permitidos: courier, estimatedAt.'
+        details:
+          allowed: [courier, estimatedAt]
+
+    DeliveryEstimatedAtPast:
+      summary: VALIDATION_ERROR — la fecha estimada ya pasó
+      value:
+        status: error
+        code: VALIDATION_ERROR
+        message: 'La fecha estimada debe ser posterior a la actual.'
+        details:
+          field: estimatedAt
+
+    DeliveryCourierNotCourier:
+      summary: VALIDATION_ERROR — el usuario no es repartidor
+      value:
+        status: error
+        code: VALIDATION_ERROR
+        message: 'El repartidor de la entrega debe tener rol COURIER.'
+        details:
+          field: courier
+          role: USER
+
+    TrackingNotFound:
+      summary: DELIVERY_NOT_FOUND — código de seguimiento inexistente
+      value:
+        status: error
+        code: DELIVERY_NOT_FOUND
+        message: 'No hay ninguna entrega con el código de seguimiento "TRK-0000000000".'
+        details:
+          trackingCode: TRK-0000000000
+
+    DeliveryAlreadyExists:
+      summary: DELIVERY_ALREADY_EXISTS — el pedido ya tiene entrega
+      value:
+        status: error
+        code: DELIVERY_ALREADY_EXISTS
+        message: 'El pedido "6650f1a2b3c4d5e6f7a8b9c0" ya tiene una entrega.'
+        details:
+          order: '6650f1a2b3c4d5e6f7a8b9c0'
+
+    DeliveryOrderNotPending:
+      summary: DELIVERY_ORDER_NOT_PENDING — el pedido no está pendiente
+      value:
+        status: error
+        code: DELIVERY_ORDER_NOT_PENDING
+        message: 'No se puede crear la entrega de un pedido CANCELLED: tiene que estar PENDING.'
+        details:
+          order: '6650f1a2b3c4d5e6f7a8b9c0'
+          status: CANCELLED
+
+    DeliveryStatusTransitionNotAllowed:
+      summary: DELIVERY_STATUS_TRANSITION_NOT_ALLOWED — la entrega no puede pasar a ese estado
+      value:
+        status: error
+        code: DELIVERY_STATUS_TRANSITION_NOT_ALLOWED
+        message: 'Una entrega ASSIGNED no puede pasar a DELIVERED. Estados posibles: IN_TRANSIT, CANCELLED.'
+        details:
+          from: ASSIGNED
+          to: DELIVERED
+          allowed: [IN_TRANSIT, CANCELLED]
+
+    DeliveryUpdateNotAllowed:
+      summary: DELIVERY_UPDATE_NOT_ALLOWED — la entrega ya salió y no se cambia el repartidor
+      value:
+        status: error
+        code: DELIVERY_UPDATE_NOT_ALLOWED
+        message: 'Una entrega IN_TRANSIT no permite modificar: courier.'
+        details:
+          id: '6650f1a2b3c4d5e6f7a8b9c0'
+          status: IN_TRANSIT
+          fields: [courier]
+
+    DeliveryDeleteNotAllowed:
+      summary: DELIVERY_DELETE_NOT_ALLOWED — la entrega está en curso o terminada
+      value:
+        status: error
+        code: DELIVERY_DELETE_NOT_ALLOWED
+        message: 'Una entrega IN_TRANSIT no se puede eliminar. Estados que lo permiten: WAITING_COURIER, CANCELLED.'
+        details:
+          id: '6650f1a2b3c4d5e6f7a8b9c0'
+          status: IN_TRANSIT
+          allowed: [WAITING_COURIER, CANCELLED]
+
     DeliveryStatusInvalid:
       summary: INVALID_STATUS — estado de entrega inválido
       value:

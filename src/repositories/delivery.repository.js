@@ -7,6 +7,7 @@ const COURIER_PROJECTION = 'first_name last_name email role';
 // En el listado no van los comprobantes: crecen con cada carga y se consultan por entrega
 // (GET /api/deliveries/:did/proofs).
 const LIST_PROJECTION = '-proofs';
+const TRACKING_PROJECTION = 'trackingCode status estimatedAt deliveredAt updatedAt order -_id';
 
 const populateRelations = (query) =>
   query.populate('order', ORDER_PROJECTION).populate('courier', COURIER_PROJECTION);
@@ -27,6 +28,21 @@ class DeliveryRepository {
   async findById(id) {
     if (!isValidObjectId(id)) return null;
     return populateRelations(DeliveryModel.findById(id)).lean();
+  }
+
+  // Consulta pública por código de seguimiento: sin ids, datos del cliente, del repartidor ni comprobantes.
+  async findByTrackingCode(trackingCode) {
+    return DeliveryModel.findOne({ trackingCode }, TRACKING_PROJECTION).populate('order', 'code -_id').lean();
+  }
+
+  async create(data) {
+    const created = await DeliveryModel.create(data);
+    return this.findById(created._id);
+  }
+
+  async deleteById(id) {
+    if (!isValidObjectId(id)) return null;
+    return DeliveryModel.findByIdAndDelete(id).lean();
   }
 
   // Cada pedido tiene como máximo una entrega.

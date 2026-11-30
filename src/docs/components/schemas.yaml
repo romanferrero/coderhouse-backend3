@@ -86,6 +86,11 @@ components:
         - ORDER_STATUS_TRANSITION_NOT_ALLOWED
         - ORDER_COURIER_REQUIRED
         - DELIVERY_NOT_FOUND
+        - DELIVERY_ALREADY_EXISTS
+        - DELIVERY_ORDER_NOT_PENDING
+        - DELIVERY_STATUS_TRANSITION_NOT_ALLOWED
+        - DELIVERY_UPDATE_NOT_ALLOWED
+        - DELIVERY_DELETE_NOT_ALLOWED
         - FILE_REQUIRED
         - INVALID_FILE_TYPE
         - FILE_TOO_LARGE
@@ -527,7 +532,7 @@ components:
     # ---------- Entregas ----------
     Delivery:
       type: object
-      description: Entrega de un pedido. Cada pedido tiene como máximo una.
+      description: Envío (entrega) de un pedido. Cada pedido tiene como máximo uno.
       required: [_id, order, courier, trackingCode, status, estimatedAt, deliveredAt, createdAt, updatedAt]
       properties:
         _id:
@@ -539,8 +544,8 @@ components:
             - $ref: '#/components/schemas/OrderSummary'
         courier:
           description: >-
-            Repartidor asignado. Es `null` mientras la entrega está en `WAITING_COURIER` o `CANCELLED`;
-            en `ASSIGNED`, `IN_TRANSIT` y `DELIVERED` siempre tiene uno.
+            Repartidor asignado. Es `null` mientras la entrega está en `WAITING_COURIER`; en `ASSIGNED`, `IN_TRANSIT`
+            y `DELIVERED` siempre tiene uno. Una entrega cancelada conserva el que tenía (o `null`).
           nullable: true
           allOf:
             - $ref: '#/components/schemas/UserSummary'
@@ -574,6 +579,86 @@ components:
           type: string
           format: date-time
           example: '2026-10-18T09:12:44.000Z'
+
+    DeliveryCreate:
+      type: object
+      description: >-
+        Body para crear un envío. El `trackingCode` lo genera la API y el estado inicial depende de si se indica
+        repartidor. Si se envían `status` o `trackingCode`, se ignoran.
+      required: [order]
+      properties:
+        order:
+          allOf:
+            - $ref: '#/components/schemas/ObjectId'
+          description: Id de un pedido en `PENDING` que todavía no tenga entrega.
+        courier:
+          allOf:
+            - $ref: '#/components/schemas/ObjectId'
+          description: Opcional. Id de un usuario con rol `COURIER`; si se envía, la entrega y el pedido quedan en `ASSIGNED`.
+        estimatedAt:
+          type: string
+          format: date-time
+          description: >-
+            Opcional, posterior a la fecha actual. Por defecto sale de la prioridad del pedido: `URGENT` 1 día,
+            `HIGH` 2, `NORMAL` 5 y `LOW` 10.
+      example:
+        order: '6650f1a2b3c4d5e6f7a8b9c0'
+        courier: '6650f1a2b3c4d5e6f7a8b9c1'
+
+    DeliveryUpdate:
+      type: object
+      description: Al menos uno de los dos campos.
+      properties:
+        courier:
+          allOf:
+            - $ref: '#/components/schemas/ObjectId'
+          description: Id de un usuario con rol `COURIER`.
+        estimatedAt:
+          type: string
+          format: date-time
+          description: Posterior a la fecha actual.
+      example:
+        courier: '6650f1a2b3c4d5e6f7a8b9c1'
+
+    DeliveryStatusChange:
+      type: object
+      required: [status]
+      properties:
+        status:
+          $ref: '#/components/schemas/DeliveryStatus'
+      description: Acepta mayúsculas o minúsculas (`in_transit` = `IN_TRANSIT`).
+      example:
+        status: IN_TRANSIT
+
+    Tracking:
+      type: object
+      description: Seguimiento público de un envío. Sin ids ni datos del cliente o del repartidor.
+      required: [trackingCode, orderCode, status, estimatedAt, deliveredAt, updatedAt]
+      properties:
+        trackingCode:
+          type: string
+          example: TRK-8F3KD02LQZ
+        orderCode:
+          type: string
+          nullable: true
+          description: Código del pedido. Es `null` si el pedido ya no existe.
+          example: ORD-7KQ2M9XA
+        status:
+          $ref: '#/components/schemas/DeliveryStatus'
+        estimatedAt:
+          type: string
+          format: date-time
+          example: '2026-12-05T18:00:00.000Z'
+        deliveredAt:
+          type: string
+          format: date-time
+          nullable: true
+          example: null
+        updatedAt:
+          type: string
+          format: date-time
+          description: Último cambio del envío.
+          example: '2026-12-01T09:12:44.000Z'
 
     # ---------- Archivos ----------
     StoredFile:

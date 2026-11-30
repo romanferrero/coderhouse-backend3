@@ -17,6 +17,31 @@ class DeliveryController {
     res.status(HTTP_STATUS.OK).json({ status: 'success', payload: delivery });
   };
 
+  track = async (req, res) => {
+    const tracking = await this.service.track(req.params.trackingCode);
+    res.status(HTTP_STATUS.OK).json({ status: 'success', payload: tracking });
+  };
+
+  create = async (req, res) => {
+    const delivery = await this.service.createDelivery(req.body);
+    res.status(HTTP_STATUS.CREATED).json({ status: 'success', payload: delivery });
+  };
+
+  update = async (req, res) => {
+    const delivery = await this.service.updateDelivery(req.params.did, req.body);
+    res.status(HTTP_STATUS.OK).json({ status: 'success', payload: delivery });
+  };
+
+  changeStatus = async (req, res) => {
+    const delivery = await this.service.changeStatus(req.params.did, req.body?.status);
+    res.status(HTTP_STATUS.OK).json({ status: 'success', payload: delivery });
+  };
+
+  delete = async (req, res) => {
+    await this.service.deleteDelivery(req.params.did);
+    res.status(HTTP_STATUS.NO_CONTENT).end();
+  };
+
   uploadProof = async (req, res) => {
     const delivery = await this.service.addProof(req.params.did, {
       file: req.file,

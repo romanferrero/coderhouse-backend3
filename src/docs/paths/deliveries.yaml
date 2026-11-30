@@ -50,6 +50,112 @@ paths:
         '500':
           $ref: '#/components/responses/InternalServerError'
 
+    post:
+      tags: [Deliveries]
+      summary: Crea un envío
+      description: >-
+        Crea el envío de un pedido en `PENDING` que todavía no tenga uno. Sin `courier` queda en
+        `WAITING_COURIER`; con `courier` queda en `ASSIGNED` y el pedido pasa también a `ASSIGNED`.
+        El código de seguimiento lo genera la API.
+      operationId: createDelivery
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DeliveryCreate'
+      responses:
+        '201':
+          description: Envío creado, con los datos principales del pedido y del repartidor.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/SuccessResponse'
+                  - type: object
+                    properties:
+                      payload:
+                        $ref: '#/components/schemas/Delivery'
+        '400':
+          description: Datos inválidos.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                DeliveryMissingFields:
+                  $ref: '#/components/examples/DeliveryMissingFields'
+                DeliveryBlankFields:
+                  $ref: '#/components/examples/DeliveryBlankFields'
+                DeliveryInvalidFieldType:
+                  $ref: '#/components/examples/DeliveryInvalidFieldType'
+                DeliveryEstimatedAtPast:
+                  $ref: '#/components/examples/DeliveryEstimatedAtPast'
+                DeliveryCourierNotCourier:
+                  $ref: '#/components/examples/DeliveryCourierNotCourier'
+                InvalidJson:
+                  $ref: '#/components/examples/InvalidJson'
+        '404':
+          description: No existe el pedido o el repartidor.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                OrderNotFound:
+                  $ref: '#/components/examples/OrderNotFound'
+                UserNotFound:
+                  $ref: '#/components/examples/UserNotFound'
+        '409':
+          description: El pedido ya tiene entrega o no está pendiente.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                DeliveryAlreadyExists:
+                  $ref: '#/components/examples/DeliveryAlreadyExists'
+                DeliveryOrderNotPending:
+                  $ref: '#/components/examples/DeliveryOrderNotPending'
+        '413':
+          $ref: '#/components/responses/PayloadTooLarge'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /api/deliveries/tracking/{trackingCode}:
+    get:
+      tags: [Deliveries]
+      summary: Sigue un envío por su código
+      description: >-
+        Seguimiento público: devuelve el estado y las fechas del envío, sin ids ni datos personales del cliente
+        o del repartidor.
+      operationId: trackDelivery
+      parameters:
+        - $ref: '#/components/parameters/TrackingCode'
+      responses:
+        '200':
+          description: Estado del envío.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/SuccessResponse'
+                  - type: object
+                    properties:
+                      payload:
+                        $ref: '#/components/schemas/Tracking'
+        '404':
+          description: Ningún envío tiene ese código.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                TrackingNotFound:
+                  $ref: '#/components/examples/TrackingNotFound'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
   /api/deliveries/{did}:
     get:
       tags: [Deliveries]
@@ -72,5 +178,161 @@ paths:
                         $ref: '#/components/schemas/Delivery'
         '404':
           $ref: '#/components/responses/DeliveryNotFound'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+    put:
+      tags: [Deliveries]
+      summary: Edita un envío (repartidor o fecha estimada)
+      description: >-
+        Asignar el primer repartidor pasa el envío y su pedido a `ASSIGNED`. El repartidor se puede cambiar hasta
+        que el envío sale (`IN_TRANSIT`); la fecha estimada, hasta que termina. En `DELIVERED` o `CANCELLED` no se
+        modifica.
+      operationId: updateDelivery
+      parameters:
+        - $ref: '#/components/parameters/DeliveryId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DeliveryUpdate'
+      responses:
+        '200':
+          description: Envío actualizado.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/SuccessResponse'
+                  - type: object
+                    properties:
+                      payload:
+                        $ref: '#/components/schemas/Delivery'
+        '400':
+          description: Datos inválidos.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                DeliveryNoFields:
+                  $ref: '#/components/examples/DeliveryNoFields'
+                DeliveryBlankFields:
+                  $ref: '#/components/examples/DeliveryBlankFields'
+                DeliveryInvalidFieldType:
+                  $ref: '#/components/examples/DeliveryInvalidFieldType'
+                DeliveryEstimatedAtPast:
+                  $ref: '#/components/examples/DeliveryEstimatedAtPast'
+                DeliveryCourierNotCourier:
+                  $ref: '#/components/examples/DeliveryCourierNotCourier'
+                InvalidJson:
+                  $ref: '#/components/examples/InvalidJson'
+        '404':
+          description: No existe la entrega o el repartidor.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                DeliveryNotFound:
+                  $ref: '#/components/examples/DeliveryNotFound'
+                UserNotFound:
+                  $ref: '#/components/examples/UserNotFound'
+        '409':
+          description: El estado del envío no permite ese cambio.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                DeliveryUpdateNotAllowed:
+                  $ref: '#/components/examples/DeliveryUpdateNotAllowed'
+        '413':
+          $ref: '#/components/responses/PayloadTooLarge'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+    delete:
+      tags: [Deliveries]
+      summary: Elimina un envío
+      description: >-
+        Solo si está en `WAITING_COURIER` o `CANCELLED`: el resto es historial. Borra también los archivos de sus
+        comprobantes. El pedido no cambia: si seguía en `PENDING`, se le puede crear otro envío.
+      operationId: deleteDelivery
+      parameters:
+        - $ref: '#/components/parameters/DeliveryId'
+      responses:
+        '204':
+          description: Envío eliminado. Sin body.
+        '404':
+          $ref: '#/components/responses/DeliveryNotFound'
+        '409':
+          description: El envío está en curso o ya se entregó.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                DeliveryDeleteNotAllowed:
+                  $ref: '#/components/examples/DeliveryDeleteNotAllowed'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /api/deliveries/{did}/status:
+    patch:
+      tags: [Deliveries]
+      summary: Cambia el estado de un envío
+      description: >-
+        El estado del envío y el de su pedido avanzan juntos. Transiciones: `WAITING_COURIER` → `ASSIGNED` o
+        `CANCELLED`; `ASSIGNED` → `IN_TRANSIT` o `CANCELLED`; `IN_TRANSIT` → `DELIVERED` (completa `deliveredAt`).
+        `DELIVERED` y `CANCELLED` son finales. Si ya tiene ese estado, se devuelve sin cambios.
+      operationId: changeDeliveryStatus
+      parameters:
+        - $ref: '#/components/parameters/DeliveryId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DeliveryStatusChange'
+      responses:
+        '200':
+          description: Envío con el estado actualizado.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/SuccessResponse'
+                  - type: object
+                    properties:
+                      payload:
+                        $ref: '#/components/schemas/Delivery'
+        '400':
+          description: Estado inválido o ausente.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                DeliveryStatusInvalid:
+                  $ref: '#/components/examples/DeliveryStatusInvalid'
+                InvalidJson:
+                  $ref: '#/components/examples/InvalidJson'
+        '404':
+          $ref: '#/components/responses/DeliveryNotFound'
+        '409':
+          description: La transición no está permitida o falta el repartidor.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                DeliveryStatusTransitionNotAllowed:
+                  $ref: '#/components/examples/DeliveryStatusTransitionNotAllowed'
+                OrderCourierRequired:
+                  $ref: '#/components/examples/OrderCourierRequired'
+        '413':
+          $ref: '#/components/responses/PayloadTooLarge'
         '500':
           $ref: '#/components/responses/InternalServerError'

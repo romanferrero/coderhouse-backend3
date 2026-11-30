@@ -70,6 +70,12 @@ describe('Swagger — /api/docs', () => {
       expect(spec.paths['/api/orders']).to.include.all.keys('get', 'post');
       expect(spec.paths['/api/orders/{oid}']).to.have.property('get');
       expect(spec.paths['/api/orders/{oid}/status']).to.have.property('patch');
+      expect(spec.paths['/api/deliveries']).to.include.all.keys('get', 'post');
+      expect(spec.paths['/api/deliveries/{did}']).to.include.all.keys('get', 'put', 'delete');
+      expect(spec.paths['/api/deliveries/{did}/status']).to.have.property('patch');
+      expect(spec.paths['/api/deliveries/tracking/{trackingCode}']).to.have.property('get');
+      expect(spec.paths['/api/health']).to.have.property('get');
+      expect(spec.components.schemas).to.include.all.keys('User', 'Delivery', 'Tracking', 'SuccessResponse', 'ErrorResponse');
       expect(spec.paths['/api/mocks/users']).to.have.property('get');
       expect(spec.paths['/api/mocks/seed']).to.include.all.keys('post', 'delete');
       expect(spec.paths['/api/loggerTest']).to.have.property('get');

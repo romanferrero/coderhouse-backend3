@@ -26,6 +26,15 @@ components:
       schema:
         $ref: '#/components/schemas/ObjectId'
 
+    TrackingCode:
+      name: trackingCode
+      in: path
+      required: true
+      description: Código de seguimiento del envío. Acepta minúsculas.
+      schema:
+        type: string
+        example: TRK-8F3KD02LQZ
+
     DocumentId:
       name: docId
       in: path
