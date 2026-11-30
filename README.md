@@ -2,7 +2,7 @@
 
 API REST de ShipNow para la gestión de **productos**, **usuarios** (clientes y repartidores), **pedidos** y **entregas**, con arquitectura por capas (**Router → Controller → Service → Repository → Model**), configuración de entorno centralizada, un **módulo de mocking** para generar y cargar datos de prueba, una **capa centralizada de manejo de errores**, **logging con Winston**, **documentación interactiva con Swagger**, una **suite de tests funcionales** con Mocha, Chai y Supertest y **carga de documentos y comprobantes con Multer**, lista para producción con **health check, configuración validada por entorno y Docker**.
 
-> Pre-entregas Módulo 1 (arquitectura por capas), Módulo 2 (mocking y carga de datos), Módulo 3 (manejo profesional de errores), Módulo 4 (logging y monitoreo básico), Módulo 5 (documentación de API con Swagger), Módulo 6 (testing funcional con Mocha, Chai y Supertest) Módulo 7 (carga de archivos, documentos y comprobantes) y Módulo 8 (performance, escalabilidad y Docker) — Backend III (Coderhouse).
+> Pre-entregas Módulo 1 (arquitectura por capas), Módulo 2 (mocking y carga de datos), Módulo 3 (manejo profesional de errores), Módulo 4 (logging y monitoreo básico), Módulo 5 (documentación de API con Swagger), Módulo 6 (testing funcional con Mocha, Chai y Supertest), Módulo 7 (carga de archivos, documentos y comprobantes) y Módulo 8 (performance, escalabilidad y Docker) — Backend III (Coderhouse).
 
 - [Cómo correrlo localmente](#cómo-correrlo-localmente)
 - [Producción y Docker](#producción-y-docker)
@@ -356,8 +356,8 @@ src/docs/
 `app.js` solo monta el resultado:
 
 ```js
-app.get('/api/docs.json', (req, res) => res.json(swaggerSpec));
-app.use('/api/docs', swaggerUi.serve, swaggerUi.setup(swaggerSpec, swaggerUiOptions));
+app.get('/api/docs.json', (req, res) => res.json(spec)); // spec = createSwaggerSpec({ … })
+app.use('/api/docs', swaggerUi.serveFiles(spec, swaggerUiOptions), swaggerUi.setup(spec, swaggerUiOptions));
 ```
 
 `swagger.js` usa `failOnErrors: true`, así que un YAML mal escrito frena el arranque con un error que indica el archivo y la línea, en lugar de publicar una documentación incompleta.
@@ -366,7 +366,7 @@ app.use('/api/docs', swaggerUi.serve, swaggerUi.setup(swaggerSpec, swaggerUiOpti
 
 - **Orden sugerido**: primero `POST /api/mocks/seed` (tag `Mocks`) para tener datos; después `GET /api/orders` o `GET /api/deliveries` y copiar un `_id` para probar los endpoints `/{oid}` y `/{did}`. Al terminar, `DELETE /api/mocks/seed` borra solo los datos de prueba.
 - Los endpoints de carga de mocks **no reciben body**: las cantidades van como parámetros de query (`qty`, o `users`, `couriers` y `orders` en `/seed`), cada una entre 1 y 100.
-- La escritura de mocks (`POST`/`DELETE /api/mocks/seed…`) responde `403 MOCK_SEED_FORBIDDEN` con `NODE_ENV=production`. Para probarla, levantar el servidor con `NODE_ENV=development`.
+- Con `NODE_ENV=production` el módulo de mocks no existe (`404`) ni figura en la documentación. Para probarlo, levantar el servidor con `NODE_ENV=development`.
 - Swagger UI valida en el navegador que los parámetros numéricos sean enteros, así que no deja enviar `qty=abc` o `qty=2.5`. Para ver `MOCK_INVALID_QUANTITY` se puede usar `curl` (ver [Cómo probar los casos inválidos](#cómo-probar-los-casos-inválidos)); los negativos (`-5`) y fuera de rango (`0`, `1000`) sí se pueden probar desde Swagger.
 - Los filtros de estado, prioridad y rol son texto libre (aceptan minúsculas), así que también se pueden probar valores inválidos como `status=volando`.
 - Un id con formato inválido (por ejemplo `123`) responde `404`, igual que uno inexistente.
