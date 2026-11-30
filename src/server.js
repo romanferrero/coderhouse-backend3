@@ -31,7 +31,7 @@ let shuttingDown = false;
 const shutdown = async (signal) => {
   if (shuttingDown) return;
   shuttingDown = true;
-  logger.info(`Señal ${signal} recibida: cerrando el servidor`);
+  logger.info(`Cerrando el servidor (${signal})`);
 
   const forceExit = setTimeout(() => {
     logger.error(`El cierre tardó más de ${SHUTDOWN_TIMEOUT_MS / 1000} s: se fuerza la salida`);
@@ -52,6 +52,16 @@ const shutdown = async (signal) => {
   }
 };
 
+// Una excepción o promesa que nadie capturó deja el proceso en un estado desconocido: se registra como
+// fatal y se cierra en orden con código 1 (Docker o el orquestador lo vuelven a levantar).
+const onUncaught = (origin) => (error) => {
+  logger.fatal(`${origin}: ${error?.message ?? error}`, { stack: error?.stack ?? String(error) });
+  process.exitCode = 1;
+  shutdown(origin);
+};
+
+process.on('uncaughtException', onUncaught('uncaughtException'));
+process.on('unhandledRejection', onUncaught('unhandledRejection'));
 process.once('SIGTERM', () => shutdown('SIGTERM'));
 process.once('SIGINT', () => shutdown('SIGINT'));
 
