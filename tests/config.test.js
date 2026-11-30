@@ -19,6 +19,7 @@ describe('Config — validación de variables de entorno', () => {
       nodeEnv: 'production',
       isProduction: true,
       logLevel: null,
+      logConsole: false,
       publicUrl: 'http://localhost:8080',
       swaggerEnabled: true,
       internalEndpointsEnabled: false,
@@ -31,10 +32,20 @@ describe('Config — validación de variables de entorno', () => {
     expect(validate({ NODE_ENV: 'production' }).internalEndpointsEnabled).to.equal(false);
   });
 
-  it('lee las opcionales LOG_LEVEL, PUBLIC_URL y SWAGGER_ENABLED', () => {
-    const config = validate({ LOG_LEVEL: 'HTTP', PUBLIC_URL: 'https://api.shipnow.com/', SWAGGER_ENABLED: 'false' });
+  it('lee las opcionales LOG_LEVEL, LOG_CONSOLE, PUBLIC_URL y SWAGGER_ENABLED', () => {
+    const config = validate({
+      LOG_LEVEL: 'HTTP',
+      LOG_CONSOLE: 'true',
+      PUBLIC_URL: 'https://api.shipnow.com/',
+      SWAGGER_ENABLED: 'false',
+    });
 
-    expect(config).to.include({ logLevel: 'http', publicUrl: 'https://api.shipnow.com', swaggerEnabled: false });
+    expect(config).to.include({
+      logLevel: 'http',
+      logConsole: true,
+      publicUrl: 'https://api.shipnow.com',
+      swaggerEnabled: false,
+    });
   });
 
   ['PORT', 'MONGODB_URI', 'NODE_ENV'].forEach((key) => {
@@ -58,6 +69,7 @@ describe('Config — validación de variables de entorno', () => {
     [{ LOG_LEVEL: 'verbose' }, 'LOG_LEVEL debe ser uno de: fatal, error, warning, info, http, debug'],
     [{ PUBLIC_URL: 'no-es-una-url' }, 'PUBLIC_URL debe ser una URL válida'],
     [{ PUBLIC_URL: 'ftp://shipnow.com' }, 'PUBLIC_URL debe empezar con http:// o https://'],
+    [{ LOG_CONSOLE: 'si' }, 'LOG_CONSOLE debe ser "true" o "false"'],
     [{ SWAGGER_ENABLED: 'si' }, 'SWAGGER_ENABLED debe ser "true" o "false"'],
   ];
 

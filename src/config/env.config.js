@@ -79,6 +79,8 @@ export const validateEnv = (env, { envFile = ENV_FILE } = {}) => {
     nodeEnv: env.NODE_ENV,
     isProduction,
     logLevel,
+    // Logs por consola en producción (en desarrollo siempre salen y en test nunca).
+    logConsole: parseBoolean(env, 'LOG_CONSOLE', false),
     // URL pública de la API (la que figura en Swagger). Por defecto, localhost con el PORT.
     publicUrl: parseUrl(env, 'PUBLIC_URL') ?? `http://localhost:${port}`,
     // Swagger queda habilitado en todos los entornos salvo que se lo apague explícitamente.
@@ -90,10 +92,11 @@ export const validateEnv = (env, { envFile = ENV_FILE } = {}) => {
 
 // Único lugar del proyecto que lee process.env.
 
-// Entorno y nivel de logs tal como llegan, sin validar. Los usa el logger, que tiene que funcionar
+// Entorno y opciones de logs tal como llegan, sin validar. Los usa el logger, que tiene que funcionar
 // aun con una configuración inválida para poder registrar ese error.
 export const rawNodeEnv = process.env.NODE_ENV;
 export const rawLogLevel = process.env.LOG_LEVEL?.trim().toLowerCase();
+export const rawLogConsole = process.env.LOG_CONSOLE?.trim().toLowerCase();
 
 // Valida y devuelve la config; lanza un error si falta o es inválida alguna variable.
 export const loadConfig = () => validateEnv(process.env);

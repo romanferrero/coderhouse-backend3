@@ -2,7 +2,7 @@ import logger, { LOG_LEVELS } from '../logger/index.js';
 import { HTTP_STATUS } from '../constants/index.js';
 
 // Herramienta interna, no es una funcionalidad del negocio: emite un log de cada nivel
-// para verificar dónde aparece cada uno (consola, logs/error.log, logs/app-AAAA-MM-DD.log).
+// para verificar dónde aparece cada uno (consola, logs/error.log, logs/combined.log).
 const SAMPLE_MESSAGES = Object.freeze({
   debug: 'Detalle de depuración: filtro de pedidos { status: "PENDING", page: 1 }',
   http: 'GET /api/orders/A-102 200 - 8.4 ms',

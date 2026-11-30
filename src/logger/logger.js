@@ -1,8 +1,8 @@
+import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import winston from 'winston';
-import DailyRotateFile from 'winston-daily-rotate-file';
-import { rawLogLevel, rawNodeEnv } from '../config/env.config.js';
+import { rawLogConsole, rawLogLevel, rawNodeEnv } from '../config/env.config.js';
 
 // Configuración única del logger de ShipNow. El resto del proyecto solo importa
 // `logger` y llama a logger.info(), logger.warning(), etc.
@@ -45,14 +45,48 @@ const LEVEL = rawLogLevel in LOG_LEVELS ? rawLogLevel : LEVEL_BY_ENV[ENVIRONMENT
 const LOGS_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../logs');
 const LOGS_DIR = ENVIRONMENT === 'test' ? path.join(LOGS_ROOT, 'test') : LOGS_ROOT;
 
+// Rotación por tamaño: al llegar al máximo, error.log pasa a error1.log, error2.log… (y combined.log a
+// combined1.log…) y se conservan los más recientes. El archivo actual siempre es el que no tiene número.
 const ROTATION = Object.freeze({
-  // logs/error.log: al llegar a 5 MB pasa a error1.log, error2.log… y se conservan 5 archivos.
-  ERROR_MAX_SIZE_BYTES: 5 * 1024 * 1024,
-  ERROR_MAX_FILES: 5,
-  // logs/app-AAAA-MM-DD.log: un archivo por día (o cada 20 MB), comprimido y borrado a los 14 días.
-  APP_MAX_SIZE: '20m',
-  APP_MAX_DAYS: '14d',
+  ERROR: Object.freeze({ maxsize: 5 * 1024 * 1024, maxFiles: 5, tailable: true }),
+  COMBINED: Object.freeze({ maxsize: 20 * 1024 * 1024, maxFiles: 5, tailable: true }),
 });
+
+// Winston ignora los errores al abrir sus archivos: con una carpeta sin permiso de escritura (ej. un bind
+// mount de otro usuario) la app correría sin dejar ningún log. Se comprueba una sola vez, al arrancar.
+const isWritable = (dir) => {
+  try {
+    fs.mkdirSync(dir, { recursive: true });
+    fs.accessSync(dir, fs.constants.W_OK);
+    return true;
+  } catch {
+    return false;
+  }
+};
+const FILES_ENABLED = isWritable(LOGS_DIR);
+
+// La consola es solo para desarrollo. LOG_CONSOLE=true la habilita también en producción (ej. para leer
+// los logs con docker logs) y también se usa si no se puede escribir en logs/. En test siempre queda en
+// silencio, para no mezclarse con la salida de Mocha.
+const CONSOLE_ENABLED = ENVIRONMENT === 'development' || rawLogConsole === 'true' || !FILES_ENABLED;
+
+// error.log: solo error y fatal, para consultar las fallas después de que ocurrieron.
+// combined.log: la actividad general, todo desde el nivel del entorno.
+const createFileTransports = () => [
+  new winston.transports.File({
+    level: 'error',
+    dirname: LOGS_DIR,
+    filename: 'error.log',
+    format: lineFormat({ colors: false }),
+    ...ROTATION.ERROR,
+  }),
+  new winston.transports.File({
+    dirname: LOGS_DIR,
+    filename: 'combined.log',
+    format: lineFormat({ colors: false }),
+    ...ROTATION.COMBINED,
+  }),
+];
 
 winston.addColors(LOG_COLORS);
 const colorizer = winston.format.colorize();
@@ -80,34 +114,19 @@ const logger = winston.createLogger({
   level: LEVEL,
   format: baseFormat,
   transports: [
-    // Colores solo en desarrollo: en producción la consola suele ir a un archivo o a un servicio.
-    // En test la consola queda en silencio para no mezclar los logs con la salida de Mocha.
+    // Con la consola apagada solo sale lo fatal: si la app no puede arrancar, el motivo tiene que verse
+    // también donde se la ejecutó (los archivos quedan dentro del contenedor que acaba de terminar).
     new winston.transports.Console({
       silent: ENVIRONMENT === 'test',
+      level: CONSOLE_ENABLED ? undefined : 'fatal',
       format: lineFormat({ colors: ENVIRONMENT === 'development' }),
     }),
-    // Solo error y fatal, para consultar las fallas después de que ocurrieron.
-    new winston.transports.File({
-      level: 'error',
-      dirname: LOGS_DIR,
-      filename: 'error.log',
-      maxsize: ROTATION.ERROR_MAX_SIZE_BYTES,
-      maxFiles: ROTATION.ERROR_MAX_FILES,
-      tailable: true,
-      format: lineFormat({ colors: false }),
-    }),
-    // Historial completo (desde el nivel del entorno) rotado por fecha.
-    new DailyRotateFile({
-      dirname: LOGS_DIR,
-      filename: 'app-%DATE%.log',
-      datePattern: 'YYYY-MM-DD',
-      maxSize: ROTATION.APP_MAX_SIZE,
-      maxFiles: ROTATION.APP_MAX_DAYS,
-      zippedArchive: true,
-      auditFile: path.join(LOGS_DIR, '.app-audit.json'),
-      format: lineFormat({ colors: false }),
-    }),
+    ...(FILES_ENABLED ? createFileTransports() : []),
   ],
 });
+
+if (!FILES_ENABLED) {
+  logger.warning(`No se puede escribir en ${LOGS_DIR}: los logs salen solo por consola`);
+}
 
 export default logger;
