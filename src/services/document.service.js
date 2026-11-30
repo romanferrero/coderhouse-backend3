@@ -27,12 +27,10 @@ class DocumentService {
     return normalized;
   }
 
-  // Cada entidad acepta como máximo MAX_DOCUMENTS_PER_ENTITY archivos. Se controla después de que Multer
-  // guardó el archivo (antes no se conoce la entidad): si se rechaza, el service lo borra.
-  ensureCapacity(documents = [], { entity, id }) {
-    if (documents.length >= MAX_DOCUMENTS_PER_ENTITY) {
-      throw new DocumentLimitReachedError({ entity, id, max: MAX_DOCUMENTS_PER_ENTITY });
-    }
+  // Cada entidad acepta como máximo MAX_DOCUMENTS_PER_ENTITY archivos. El tope lo aplica el repository al
+  // agregar los metadatos; si no pudo agregarlos y la entidad existe, es porque está completa.
+  limitReached({ entity, id }) {
+    return new DocumentLimitReachedError({ entity, id, max: MAX_DOCUMENTS_PER_ENTITY });
   }
 
   // Lo que se guarda en MongoDB. El archivo queda en disco: en la base van solo sus metadatos.

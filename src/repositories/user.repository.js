@@ -80,11 +80,13 @@ class UserRepository {
     }).lean();
   }
 
-  // Agrega los metadatos de un documento subido. Devuelve el usuario actualizado.
-  async addDocument(id, document) {
+  // Agrega los metadatos de un documento subido. Devuelve el usuario actualizado, o null si no existe o
+  // ya tiene `max` documentos. El tope va en el filtro para que sea atómico: dos cargas simultáneas no
+  // lo pueden superar.
+  async addDocument(id, document, { max }) {
     if (!isValidObjectId(id)) return null;
-    return UserModel.findByIdAndUpdate(
-      id,
+    return UserModel.findOneAndUpdate(
+      { _id: id, [`documents.${max - 1}`]: { $exists: false } },
       { $push: { documents: document } },
       { returnDocument: 'after', runValidators: true, projection: PUBLIC_PROJECTION }
     ).lean();

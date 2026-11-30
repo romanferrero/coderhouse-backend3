@@ -285,6 +285,23 @@ describe('Carga de archivos — documentos y comprobantes', () => {
     });
   });
 
+  describe('Tope de archivos con cargas simultáneas', () => {
+    it('con 9 documentos, de 3 cargas a la vez entra una sola y los otros archivos se borran', async () => {
+      const user = await createCustomer();
+      await UserModel.updateOne(
+        { _id: user._id },
+        { documents: storedDocuments('users', 'ID_CARD', MAX_DOCUMENTS_PER_ENTITY - 1) }
+      );
+
+      const responses = await Promise.all([1, 2, 3].map(() => uploadUserDocument(user._id, pdfFile(), 'ID_CARD')));
+
+      expect(responses.map((res) => res.status).sort()).to.deep.equal([201, 409, 409]);
+      const stored = expectSuccess(await api.get(`/api/users/${user._id}/documents`), 200);
+      expect(stored).to.have.lengthOf(MAX_DOCUMENTS_PER_ENTITY);
+      expect(await listUploads('users')).to.have.lengthOf(1);
+    });
+  });
+
   describe('GET /api/users/:uid/documents', () => {
     it('lista los metadatos de los documentos del usuario', async () => {
       const user = await createCustomer();

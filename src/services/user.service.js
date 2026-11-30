@@ -2,7 +2,7 @@ import bcrypt from 'bcryptjs';
 import userRepository from '../repositories/user.repository.js';
 import documentService from './document.service.js';
 import logger from '../logger/index.js';
-import { USER_ROLES, USER_DOCUMENT_TYPES, PASSWORD_SALT_ROUNDS } from '../constants/index.js';
+import { USER_ROLES, USER_DOCUMENT_TYPES, MAX_DOCUMENTS_PER_ENTITY, PASSWORD_SALT_ROUNDS } from '../constants/index.js';
 import {
   InvalidDataError,
   InvalidFieldTypeError,
@@ -157,12 +157,16 @@ class UserService {
   async addDocument(id, { file, documentType }) {
     try {
       const type = this.documents.parseDocumentType(documentType, VALID_DOCUMENT_TYPES);
-      const existing = await this.getUserById(id);
-      this.documents.ensureCapacity(existing.documents, { entity: 'user', id });
+      await this.getUserById(id);
 
       const metadata = this.documents.buildMetadata(file, type);
-      const user = await this.documents.persist(() => this.repository.addDocument(id, metadata));
-      if (!user) throw new UserNotFoundError(id);
+      const user = await this.documents.persist(() =>
+        this.repository.addDocument(id, metadata, { max: MAX_DOCUMENTS_PER_ENTITY })
+      );
+      if (!user) {
+        await this.getUserById(id); // 404 si se borró mientras tanto
+        throw this.documents.limitReached({ entity: 'user', id });
+      }
 
       logger.info(`Documento ${type} cargado para el usuario ${id}: ${this.documents.describe(metadata)}`);
       return user;

@@ -1,7 +1,12 @@
 import deliveryRepository from '../repositories/delivery.repository.js';
 import documentService from './document.service.js';
 import logger from '../logger/index.js';
-import { DELIVERY_STATUS, DELIVERY_PROOF_TYPES, DEFAULT_DELIVERY_PROOF_TYPE } from '../constants/index.js';
+import {
+  DEFAULT_DELIVERY_PROOF_TYPE,
+  DELIVERY_PROOF_TYPES,
+  DELIVERY_STATUS,
+  MAX_DOCUMENTS_PER_ENTITY,
+} from '../constants/index.js';
 import { InvalidStatusError, DeliveryNotFoundError } from '../errors/index.js';
 import { normalizePagination, buildPaginatedResult } from '../utils/pagination.js';
 
@@ -44,12 +49,16 @@ class DeliveryService {
       const type = this.documents.parseDocumentType(documentType, VALID_PROOF_TYPES, {
         defaultType: DEFAULT_DELIVERY_PROOF_TYPE,
       });
-      const existing = await this.getDeliveryById(id);
-      this.documents.ensureCapacity(existing.proofs, { entity: 'delivery', id });
+      await this.getDeliveryById(id);
 
       const metadata = this.documents.buildMetadata(file, type);
-      const delivery = await this.documents.persist(() => this.repository.addProof(id, metadata));
-      if (!delivery) throw new DeliveryNotFoundError(id);
+      const delivery = await this.documents.persist(() =>
+        this.repository.addProof(id, metadata, { max: MAX_DOCUMENTS_PER_ENTITY })
+      );
+      if (!delivery) {
+        await this.getDeliveryById(id); // 404 si se borró mientras tanto
+        throw this.documents.limitReached({ entity: 'delivery', id });
+      }
 
       logger.info(`Comprobante ${type} asociado a la entrega ${id}: ${this.documents.describe(metadata)}`);
       return delivery;

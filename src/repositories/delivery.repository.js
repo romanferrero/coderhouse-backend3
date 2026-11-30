@@ -38,11 +38,17 @@ class DeliveryRepository {
     return DeliveryModel.findByIdAndUpdate(id, data, { returnDocument: 'after', runValidators: true }).lean();
   }
 
-  // Agrega los metadatos de un comprobante. Devuelve la entrega actualizada, con pedido y repartidor.
-  async addProof(id, proof) {
+  // Agrega los metadatos de un comprobante. Devuelve la entrega actualizada, con pedido y repartidor, o
+  // null si no existe o ya tiene `max` comprobantes. El tope va en el filtro para que sea atómico: dos
+  // cargas simultáneas no lo pueden superar.
+  async addProof(id, proof, { max }) {
     if (!isValidObjectId(id)) return null;
     return populateRelations(
-      DeliveryModel.findByIdAndUpdate(id, { $push: { proofs: proof } }, { returnDocument: 'after', runValidators: true })
+      DeliveryModel.findOneAndUpdate(
+        { _id: id, [`proofs.${max - 1}`]: { $exists: false } },
+        { $push: { proofs: proof } },
+        { returnDocument: 'after', runValidators: true }
+      )
     ).lean();
   }
 
