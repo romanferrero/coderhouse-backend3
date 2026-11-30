@@ -1,23 +1,17 @@
-import config from '../config/index.js';
-import { getDatabaseStatus } from '../db/connection.js';
+import healthService from '../services/health.service.js';
 import { HTTP_STATUS } from '../constants/index.js';
 
-// Estado de la API para monitoreo (Docker HEALTHCHECK, balanceadores, uptime checks).
-// Responde 200 si la API está lista para atender, o 503 si perdió la conexión con MongoDB.
-// Solo expone datos no sensibles: nada de versiones, host, URI de la base ni variables de entorno.
+// Para monitoreo (HEALTHCHECK de Docker, balanceadores): 200 si la API está lista para atender,
+// 503 si perdió la conexión con MongoDB.
 class HealthController {
-  check = (req, res) => {
-    const database = getDatabaseStatus();
-    const healthy = database === 'connected';
+  constructor(service) {
+    this.service = service;
+  }
 
-    res.status(healthy ? HTTP_STATUS.OK : HTTP_STATUS.SERVICE_UNAVAILABLE).json({
-      status: healthy ? 'ok' : 'error',
-      environment: config.nodeEnv,
-      uptime: Math.round(process.uptime()), // segundos desde que arrancó el proceso
-      timestamp: new Date().toISOString(),
-      database,
-    });
+  check = (req, res) => {
+    const health = this.service.getStatus();
+    res.status(health.status === 'ok' ? HTTP_STATUS.OK : HTTP_STATUS.SERVICE_UNAVAILABLE).json(health);
   };
 }
 
-export default new HealthController();
+export default new HealthController(healthService);
