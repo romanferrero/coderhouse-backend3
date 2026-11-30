@@ -40,7 +40,8 @@ describe('Producción — endpoints internos y Swagger', () => {
       const paths = Object.keys(res.body.paths);
       expect(paths).to.include.members(['/api/health', '/api/users', '/api/orders', '/api/deliveries']);
       expect(paths.filter((path) => /^\/api\/(mocks|loggerTest)\b/.test(path))).to.deep.equal([]);
-      expect(res.body.tags.map((tag) => tag.name)).to.not.include.members(['Mocks', 'Logger']);
+      const tags = res.body.tags.map((tag) => tag.name);
+      ['Mocks', 'Logger'].forEach((tag) => expect(tags).to.not.include(tag));
     });
 
     it('GET /api/docs/ sirve Swagger UI', async () => {
