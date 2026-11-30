@@ -27,6 +27,11 @@ class OrderRepository {
     return OrderModel.distinct('_id', { customer: { $in: customerIds } });
   }
 
+  // Pedidos de un cliente que no están en ninguno de los estados indicados.
+  async countByCustomer(customerId, { excludeStatuses = [] } = {}) {
+    return OrderModel.countDocuments({ customer: customerId, status: { $nin: excludeStatuses } });
+  }
+
   async create(data) {
     const created = await OrderModel.create(data);
     return this.findById(created._id);

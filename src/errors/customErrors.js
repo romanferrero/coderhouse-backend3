@@ -103,6 +103,16 @@ export class LastAdminError extends AppError {
   }
 }
 
+// Regla de negocio: un cliente con pedidos en curso, o un repartidor con envíos en curso, no se elimina.
+export class UserDeleteNotAllowedError extends AppError {
+  constructor({ id, orders, deliveries }) {
+    super(ERRORS.USER_DELETE_NOT_ALLOWED, {
+      message: `No se puede eliminar al usuario "${id}": tiene pedidos (${orders}) o envíos (${deliveries}) en curso.`,
+      details: { id, orders, deliveries },
+    });
+  }
+}
+
 // ---------- Productos ----------
 
 export class ProductNotFoundError extends AppError {

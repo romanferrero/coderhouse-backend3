@@ -8,6 +8,8 @@ import {
   createAdmin,
   createCourier,
   createCustomer,
+  createDelivery,
+  createOrder,
 } from './helpers/fixtures.js';
 import { UserModel } from '../src/models/user.model.js';
 
@@ -303,6 +305,46 @@ describe('Usuarios — /api/users', () => {
       const admin = await createAdmin();
 
       expectError(await api.delete(`/api/users/${admin._id}`), 409, 'LAST_ADMIN_REQUIRED');
+    });
+
+    ['PENDING', 'ASSIGNED', 'IN_TRANSIT'].forEach((status) => {
+      it(`409 USER_DELETE_NOT_ALLOWED si el cliente tiene un pedido ${status}`, async () => {
+        const customer = await createCustomer();
+        await createOrder({ customer, status });
+
+        const body = expectError(await api.delete(`/api/users/${customer._id}`), 409, 'USER_DELETE_NOT_ALLOWED');
+
+        expect(body.details).to.deep.equal({ id: customer._id, orders: 1, deliveries: 0 });
+        expectSuccess(await api.get(`/api/users/${customer._id}`), 200);
+      });
+    });
+
+    it('409 USER_DELETE_NOT_ALLOWED si el repartidor tiene un envío en curso', async () => {
+      const courier = await createCourier();
+      const order = await createOrder({ customer: await createCustomer(), status: 'IN_TRANSIT' });
+      await createDelivery({ order, courier });
+
+      const body = expectError(await api.delete(`/api/users/${courier._id}`), 409, 'USER_DELETE_NOT_ALLOWED');
+
+      expect(body.details).to.deep.equal({ id: courier._id, orders: 0, deliveries: 1 });
+    });
+
+    it('elimina al cliente y al repartidor si sus pedidos y envíos ya terminaron', async () => {
+      const customer = await createCustomer();
+      const courier = await createCourier();
+      await createDelivery({ order: await createOrder({ customer, status: 'DELIVERED' }), courier });
+      await createOrder({ customer, status: 'CANCELLED' });
+
+      expect((await api.delete(`/api/users/${customer._id}`)).status).to.equal(204);
+      expect((await api.delete(`/api/users/${courier._id}`)).status).to.equal(204);
+    });
+
+    it('los pedidos y envíos en curso de otros usuarios no impiden la baja', async () => {
+      const customer = await createCustomer();
+      const order = await createOrder({ customer: await createCustomer(), status: 'ASSIGNED' });
+      await createDelivery({ order, courier: await createCourier() });
+
+      expect((await api.delete(`/api/users/${customer._id}`)).status).to.equal(204);
     });
   });
 });

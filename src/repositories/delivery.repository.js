@@ -35,6 +35,11 @@ class DeliveryRepository {
     return DeliveryModel.findOne({ trackingCode }, TRACKING_PROJECTION).populate('order', 'code -_id').lean();
   }
 
+  // Envíos de un repartidor que no están en ninguno de los estados indicados.
+  async countByCourier(courierId, { excludeStatuses = [] } = {}) {
+    return DeliveryModel.countDocuments({ courier: courierId, status: { $nin: excludeStatuses } });
+  }
+
   async create(data) {
     const created = await DeliveryModel.create(data);
     return this.findById(created._id);

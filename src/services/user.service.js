@@ -1,8 +1,17 @@
 import bcrypt from 'bcryptjs';
 import userRepository from '../repositories/user.repository.js';
+import orderRepository from '../repositories/order.repository.js';
+import deliveryRepository from '../repositories/delivery.repository.js';
 import documentService from './document.service.js';
 import logger from '../logger/index.js';
-import { USER_ROLES, USER_DOCUMENT_TYPES, MAX_DOCUMENTS_PER_ENTITY, PASSWORD_SALT_ROUNDS } from '../constants/index.js';
+import {
+  DELIVERY_STATUSES_FINAL,
+  MAX_DOCUMENTS_PER_ENTITY,
+  ORDER_STATUSES_FINAL,
+  PASSWORD_SALT_ROUNDS,
+  USER_DOCUMENT_TYPES,
+  USER_ROLES,
+} from '../constants/index.js';
 import {
   InvalidDataError,
   InvalidFieldTypeError,
@@ -13,6 +22,7 @@ import {
   UserNotFoundError,
   EmailAlreadyRegisteredError,
   LastAdminError,
+  UserDeleteNotAllowedError,
 } from '../errors/index.js';
 import { pick } from '../utils/pick.js';
 import { findBlankFields, findBlankProvidedFields, findNonStringFields } from '../utils/validation.js';
@@ -28,8 +38,10 @@ const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const MIN_PASSWORD_LENGTH = 6;
 
 class UserService {
-  constructor({ repository, documents }) {
+  constructor({ repository, orderRepository, deliveryRepository, documents }) {
     this.repository = repository;
+    this.orderRepository = orderRepository;
+    this.deliveryRepository = deliveryRepository;
     this.documents = documents;
   }
 
@@ -71,6 +83,16 @@ class UserService {
     if (admins <= 1) {
       throw new LastAdminError();
     }
+  }
+
+  // Regla de negocio: no se elimina a un cliente con pedidos en curso ni a un repartidor con envíos en
+  // curso (quedarían sin responsable). Los terminados no lo impiden: son historial.
+  async ensureNoActiveWork({ _id }) {
+    const [orders, deliveries] = await Promise.all([
+      this.orderRepository.countByCustomer(_id, { excludeStatuses: ORDER_STATUSES_FINAL }),
+      this.deliveryRepository.countByCourier(_id, { excludeStatuses: DELIVERY_STATUSES_FINAL }),
+    ]);
+    if (orders > 0 || deliveries > 0) throw new UserDeleteNotAllowedError({ id: String(_id), orders, deliveries });
   }
 
   async getUsers({ page, limit, role } = {}) {
@@ -189,6 +211,7 @@ class UserService {
   async deleteUser(id) {
     const user = await this.getUserById(id);
     await this.ensureNotLastAdmin(user);
+    await this.ensureNoActiveWork(user);
     await this.repository.deleteById(id);
     logger.info(`Usuario eliminado: ${id}`);
     // Sin el usuario, sus documentos quedarían en uploads/ sin entidad.
@@ -196,4 +219,9 @@ class UserService {
   }
 }
 
-export default new UserService({ repository: userRepository, documents: documentService });
+export default new UserService({
+  repository: userRepository,
+  orderRepository,
+  deliveryRepository,
+  documents: documentService,
+});

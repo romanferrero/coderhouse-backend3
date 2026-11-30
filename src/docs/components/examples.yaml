@@ -142,6 +142,17 @@ components:
         message: No se puede quitar o eliminar al último usuario ADMIN.
         details: null
 
+    UserDeleteNotAllowed:
+      summary: USER_DELETE_NOT_ALLOWED — tiene pedidos o envíos en curso
+      value:
+        status: error
+        code: USER_DELETE_NOT_ALLOWED
+        message: 'No se puede eliminar al usuario "6650f1a2b3c4d5e6f7a8b9c0": tiene pedidos (2) o envíos (0) en curso.'
+        details:
+          id: '6650f1a2b3c4d5e6f7a8b9c0'
+          orders: 2
+          deliveries: 0
+
     # ---------- Productos ----------
     ProductMissingFields:
       summary: MISSING_REQUIRED_FIELDS — faltan campos obligatorios

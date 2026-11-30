@@ -196,7 +196,9 @@ paths:
     delete:
       tags: [Users]
       summary: Elimina un usuario
-      description: Elimina el usuario de forma definitiva. No se puede eliminar al último `ADMIN`.
+      description: >-
+        Elimina el usuario de forma definitiva. No se puede eliminar al último `ADMIN`, a un cliente con pedidos en
+        curso ni a un repartidor con envíos en curso (los entregados o cancelados no lo impiden).
       operationId: deleteUser
       responses:
         '204':
@@ -204,7 +206,7 @@ paths:
         '404':
           $ref: '#/components/responses/UserNotFound'
         '409':
-          description: Es el último usuario `ADMIN`.
+          description: Es el último usuario `ADMIN`, o tiene pedidos o envíos en curso.
           content:
             application/json:
               schema:
@@ -212,6 +214,8 @@ paths:
               examples:
                 LastAdminRequired:
                   $ref: '#/components/examples/LastAdminRequired'
+                UserDeleteNotAllowed:
+                  $ref: '#/components/examples/UserDeleteNotAllowed'
         '500':
           $ref: '#/components/responses/InternalServerError'
 

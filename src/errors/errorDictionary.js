@@ -39,6 +39,11 @@ export const ERROR_DICTIONARY = Object.freeze({
     HTTP_STATUS.CONFLICT,
     'No se puede quitar o eliminar al último usuario ADMIN.'
   ),
+  USER_DELETE_NOT_ALLOWED: define(
+    'USER_DELETE_NOT_ALLOWED',
+    HTTP_STATUS.CONFLICT,
+    'No se puede eliminar a un usuario con pedidos o envíos en curso.'
+  ),
 
   // ---------- Productos ----------
   PRODUCT_NOT_FOUND: define('PRODUCT_NOT_FOUND', HTTP_STATUS.NOT_FOUND, 'Producto no encontrado.'),

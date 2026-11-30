@@ -30,6 +30,9 @@ export const ORDER_STATUS_TRANSITIONS = Object.freeze({
   [ORDER_STATUS.CANCELLED]: Object.freeze([]),
 });
 
+// Estados finales: el pedido ya no cambia.
+export const ORDER_STATUSES_FINAL = Object.freeze([ORDER_STATUS.DELIVERED, ORDER_STATUS.CANCELLED]);
+
 export const ORDER_PRIORITY = Object.freeze({
   LOW: 'LOW',
   NORMAL: 'NORMAL',
