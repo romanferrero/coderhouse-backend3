@@ -177,13 +177,13 @@ El [`Dockerfile`](Dockerfile):
 
 | Paso | Por qué |
 | ---- | ------- |
-| `FROM node:22-alpine` | Imagen oficial de Node LTS, liviana (el proyecto pide Node ≥ 20) |
+| `FROM node:22-alpine` (dos etapas) | Imagen oficial de Node LTS, liviana (el proyecto pide Node ≥ 20). La etapa `deps` instala las dependencias y la final copia solo el resultado: la caché de npm y el `package-lock.json` no llegan a la imagen |
 | `ENV NODE_ENV=production PORT=8080` | Producción por defecto. `MONGODB_URI` no tiene valor por defecto: hay que pasarla |
-| `COPY package.json package-lock.json` + `RUN npm ci --omit=dev` | Instala exactamente las versiones del lock, **sin las devDependencies** (Mocha, Chai, Supertest). Al copiar primero solo los manifiestos, Docker reutiliza esta capa mientras no cambien las dependencias |
-| `COPY src ./src` | Solo el código de la app |
+| Etapa `deps`: `COPY package.json package-lock.json` + `RUN npm ci --omit=dev` | Instala exactamente las versiones del lock, **sin las devDependencies** (Mocha, Chai, Supertest). Al copiar primero solo los manifiestos, Docker reutiliza esta capa mientras no cambien las dependencias |
+| `COPY --from=deps …/node_modules` + `COPY src ./src` | Las dependencias ya instaladas y solo el código de la app |
 | `RUN mkdir -p logs uploads && chown node:node …` + `USER node` | La app corre con el usuario sin privilegios de la imagen oficial, no como root, y puede escribir sus logs y uploads |
-| `EXPOSE 8080` | El puerto de la API dentro del contenedor |
-| `HEALTHCHECK` | Docker consulta `/api/health` cada 30 s y marca el contenedor como `healthy` o `unhealthy` |
+| `EXPOSE $PORT` | El puerto de la API dentro del contenedor, tomado de `ENV PORT` (`8080`): se define en un solo lugar |
+| `HEALTHCHECK` | Docker consulta `/api/health` cada 30 s y marca el contenedor como `healthy` o `unhealthy`. Usa el `wget` de busybox, que ya viene en Alpine, para no levantar un proceso de Node en cada control |
 | `CMD ["npm", "start"]` | El mismo script que en local (`node src/server.js`). npm le reenvía a la app el `SIGTERM` de `docker stop` para el cierre ordenado |
 
 ### Ejecutar el contenedor
@@ -199,6 +199,11 @@ docker run -d --name shipnow-api -p 8080:8080 --env-file .env.production \
 - Para usar el MongoDB instalado en la máquina, la URI es `mongodb://host.docker.internal:27017/shipnow`: dentro del contenedor, `localhost` es el propio contenedor.
 - En lugar de `--env-file` se pueden pasar las variables una por una (`-e MONGODB_URI=...`) o desde el orquestador o el servicio de hosting.
 - Para que la API quede en otro puerto de la máquina se cambia el mapeo, no `PORT`: `-p 3000:8080` → `http://localhost:3000`.
+- **Bind mounts**: los ejemplos usan volúmenes con nombre, que heredan el dueño de la carpeta de la imagen. Con una carpeta del host (`-v ./logs:/app/logs`) el dueño es el del host y, en Linux, el usuario `node` (UID 1000) puede no tener permiso de escritura: sin permiso en `logs` la API no arranca (`EACCES`), y sin permiso en `uploads` cada carga responde `500 FILE_UPLOAD_FAILED`. Se resuelve creando las carpetas antes y dándole el dueño correcto:
+
+  ```bash
+  mkdir -p logs uploads && sudo chown -R 1000:1000 logs uploads
+  ```
 
 **Opción B — con Docker Compose**, que levanta la API y un MongoDB propio sin configurar nada:
 
@@ -226,7 +231,7 @@ docker stop shipnow-api                               # cierre ordenado (SIGTERM
 
 ### Puerto
 
-La API escucha en **`8080`** (`PORT`), en local y dentro del contenedor (`EXPOSE 8080`). Desde la máquina se accede por el puerto que se mapee con `-p` (`8080` en los ejemplos).
+La API escucha en **`8080`** (`PORT`), en local y dentro del contenedor (valor por defecto de la imagen). Desde la máquina se accede por el puerto que se mapee con `-p` (`8080` en los ejemplos). `EXPOSE` es declarativo y queda fijado al construir la imagen: si se pasa otro `PORT` al ejecutar el contenedor, la API y el `HEALTHCHECK` lo usan, y hay que mapear ese mismo puerto (`-e PORT=9000 -p 8080:9000`).
 
 ### Qué no se sube al repositorio (ni entra en la imagen)
 
@@ -237,7 +242,7 @@ La API escucha en **`8080`** (`PORT`), en local y dentro del contenedor (`EXPOSE
 | `logs/` (salvo `logs/.gitkeep`), `*.log` | ✔ | ✔ | Los genera la app en tiempo de ejecución |
 | `uploads/` | ✔ | ✔ | Archivos de los usuarios (documentos de identidad): datos personales |
 | `coverage/`, `.nyc_output/`, `tmp/`, `*.tmp` | ✔ | ✔ | Reportes y archivos temporales |
-| `.git/`, `tests/`, `.mocharc.json`, `_base/`, `README.md`, archivos de Docker | — | ✔ | No los necesita la app para ejecutarse: la imagen solo lleva `package*.json`, las dependencias de producción y `src/` |
+| `.git/`, `tests/`, `.mocharc.json`, `_base/`, `README.md`, archivos de Docker | — | ✔ | No los necesita la app para ejecutarse: la imagen solo lleva `package.json`, las dependencias de producción y `src/` |
 
 ### Logs en el contenedor
 
